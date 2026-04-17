@@ -1307,24 +1307,35 @@ const G = {
       nextHintEl.innerHTML = `<span style="color:var(--accent)">Week complete →</span>`;
     }
 
-    el('modal').classList.add('on');
+    const modal = el('modal');
+    modal.classList.add('on');
+    modal.style.display = 'flex';
   },
 
   advance() {
-    el('modal').classList.remove('on');
+    const modal = el('modal');
+    modal.classList.remove('on');
+    modal.style.display = 'none';
     const last = this.history[this.history.length - 1];
 
-    // Archive current scene visually
-    const activeEl = el('scene-active');
-    if (activeEl.firstChild) {
-      const archived = activeEl.firstChild.cloneNode(true);
-      archived.classList.add('history-scene');
-      // Add chosen marker
-      const chosenDiv = document.createElement('div');
-      chosenDiv.className = 'history-chosen';
-      chosenDiv.innerHTML = `<span class="history-chosen-key">${last.choiceKey}</span><span style="color:var(--text2);font-size:11px">You chose: ${last.choiceText.slice(0,60)}${last.choiceText.length>60?'…':''}</span>`;
-      archived.appendChild(chosenDiv);
-      el('scene-history').appendChild(archived);
+    // Archive current scene visually — wrapped in try/catch so it never blocks navigation
+    try {
+      const activeEl = el('scene-active');
+      const inner = activeEl.querySelector('.scene-outer');
+      if (inner && last) {
+        const archived = inner.cloneNode(true);
+        archived.classList.add('history-scene');
+        // Remove onclick from all buttons so history is not clickable
+        archived.querySelectorAll('button').forEach(b => b.removeAttribute('onclick'));
+        const chosenDiv = document.createElement('div');
+        chosenDiv.className = 'history-chosen';
+        const shortText = last.choiceText.length > 60 ? last.choiceText.slice(0,60) + '…' : last.choiceText;
+        chosenDiv.innerHTML = '<span class="history-chosen-key">' + last.choiceKey + '</span><span style="color:var(--text2);font-size:11px">You chose: ' + shortText + '</span>';
+        archived.appendChild(chosenDiv);
+        el('scene-history').appendChild(archived);
+      }
+    } catch(e) {
+      // Archive failed — that's fine, don't block navigation
     }
 
     if (this.pendingNext) {
@@ -1335,8 +1346,10 @@ const G = {
   },
 
   showEnding() {
-    hide('s-game');
+    el('s-game').style.display = 'none';
+    el('s-game').classList.remove('active');
     el('hud').classList.remove('on');
+    el('hud').style.display = 'none';
     el('prog').style.width = '100%';
 
     const s = this.state;

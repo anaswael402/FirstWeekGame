@@ -1232,16 +1232,25 @@ const G = {
     this.state = { vis:50, cred:50, nrg:50 };
     this.history = [];
     this.path = [];
-    show('s-game');
+    el('s-title').style.display = 'none';
+    el('s-title').classList.remove('active');
+    el('s-game').style.display = 'block';
+    el('s-game').classList.add('active');
     el('hud').classList.add('on');
     el('scene-history').innerHTML = '';
     this.goto('s01');
   },
 
   restart() {
-    hide('s-end');
+    el('s-end').style.display = 'none';
     el('s-end').classList.remove('active');
-    show('s-title');
+    el('s-game').style.display = 'none';
+    el('s-game').classList.remove('active');
+    el('hud').classList.remove('on');
+    el('s-title').style.display = 'flex';
+    el('s-title').classList.add('active');
+    el('prog').style.width = '0%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
   goto(id) {
@@ -1250,7 +1259,9 @@ const G = {
     this.updateHUD(scene);
     this.renderScene(scene);
     el('prog').style.width = (this.path.length / 15 * 100) + '%';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      el('scene-active').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   },
 
   choose(choiceIndex) {
@@ -1364,7 +1375,7 @@ const G = {
     const endScreen = el('s-end');
     endScreen.classList.add('active');
     endScreen.style.display = 'flex';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => { endScreen.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   },
 
   updateHUD(scene) {
@@ -1412,11 +1423,12 @@ function el(id) { return document.getElementById(id); }
 function show(id) {
   const e = el(id);
   e.classList.add('active');
-  e.style.display = '';
+  e.style.display = 'block';
 }
 function hide(id) {
   const e = el(id);
   e.classList.remove('active');
+  e.style.display = 'none';
 }
 function clamp(v) { return Math.max(0, Math.min(100, v)); }
 </script>

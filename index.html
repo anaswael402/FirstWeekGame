@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>First Week — A Corporate Survival Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080808;
+  --surface: #101010;
+  --surface2: #181818;
+  --surface3: #202020;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.14);
+  --border3: rgba(255,255,255,0.22);
+  --text: #ede9e3;
+  --text2: #9a9589;
+  --text3: #5a5650;
+  --accent: #c8ff00;
+  --accent2: rgba(200,255,0,0.08);
+  --vis: #4db8ff;
+  --cred: #ffc940;
+  --nrg: #ff6b6b;
+  --green: #7dff6b;
+  --red: #ff5252;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  cursor: crosshair;
+}
+
+/* grain */
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:9999;
+  opacity:.5;
+}
+
+/* scanlines */
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.025) 3px,rgba(0,0,0,0.025) 4px);
+  pointer-events:none;
+  z-index:9998;
+}
+
+#root { max-width:700px; margin:0 auto; padding:0 24px 80px; position:relative; z-index:1; }
+
+/* ─── SCREENS ─── */
+.screen { display:none; }
+.screen.active { display:block; animation: screenIn .4s cubic-bezier(.22,1,.36,1); }
+@keyframes screenIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+/* ─── PROGRESS ─── */
+#prog {
+  position:fixed; top:0; left:0; height:1px;
+  background: linear-gradient(90deg, var(--accent), #00ffaa);
+  transition: width .5s ease;
+  z-index:1000;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* ─── TITLE ─── */
+#s-title {
+  min-height:100vh;
+  display:none;
+  flex-direction:column;
+  justify-content:center;
+  padding:80px 0 60px;
+  gap:0;
+}
+#s-title.active { display:flex; }
+
+.t-kicker {
+  font-size:10px;
+  letter-spacing:.22em;
+  color:var(--accent);
+  text-transform:uppercase;
+  margin-bottom:28px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.t-kicker::before {
+  content:'';
+  display:block;
+  width:24px;
+  height:1px;
+  background:var(--accent);
+}
+
+.t-headline {
+  font-family:'Syne',sans-serif;
+  font-size:clamp(64px,14vw,112px);
+  font-weight:800;
+  line-height:.88;
+  letter-spacing:-.04em;
+  margin-bottom:32px;
+}
+.t-headline .accent { color:var(--accent); display:block; }
+
+.t-rule {
+  width:100%;
+  height:1px;
+  background:var(--border2);
+  margin:28px 0;
+}
+
+.t-meta {
+  display:flex;
+  gap:32px;
+  align-items:center;
+  margin-bottom:32px;
+  flex-wrap:wrap;
+}
+.t-meta-item {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:10px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--text3);
+}
+.t-meta-dot {
+  width:6px; height:6px;
+  border-radius:50%;
+}
+
+.t-body {
+  font-size:14px;
+  color:var(--text2);
+  line-height:1.85;
+  max-width:460px;
+  margin-bottom:48px;
+}
+.t-body strong { color:var(--text); font-weight:400; }
+
+.t-meters {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  border:1px solid var(--border);
+  margin-bottom:48px;
+  background:var(--border);
+}
+.t-meter-cell {
+  background:var(--surface);
+  padding:16px;
+}
+.t-meter-cell-name {
+  font-size:9px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:6px;
+}
+.t-meter-cell-desc {
+  font-size:11px;
+  color:var(--text3);
+  line-height:1.5;
+}
+
+.btn-primary {
+  display:inline-flex;
+  align-items:center;
+  gap:14px;
+  background:var(--accent);
+  color:#000;
+  font-family:'Syne',sans-serif;
+  font-weight:800;
+  font-size:12px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  padding:17px 36px;
+  border:none;
+  cursor:crosshair;
+  transition:all .2s;
+  position:relative;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+}
+.btn-primary:hover { background:#d8ff1a; transform:translateY(-2px); box-shadow:0 8px 32px rgba(200,255,0,.2); }
+.btn-primary .arrow { transition:transform .2s; }
+.btn-primary:hover .arrow { transform:translateX(4px); }
+
+/* ─── HUD ─── */
+#hud {
+  position:sticky;
+  top:0;
+  background:rgba(8,8,8,.94);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:12px 0;
+  margin-bottom:0;
+  z-index:100;
+  display:none;
+}
+#hud.on { display:block; }
+
+.hud-row {
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+
+.hud-scene-info {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:10px;
+}
+.hud-day-tag {
+  font-size:9px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--text3);
+  white-space:nowrap;
+}
+.hud-scene-tag {
+  font-size:9px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--accent);
+  background:var(--accent2);
+  padding:3px 8px;
+  border:1px solid rgba(200,255,0,.15);
+}
+.hud-path-tag {
+  font-size:9px;
+  letter-spacing:.1em;
+  color:var(--text3);
+  margin-left:auto;
+}
+
+.hud-meters {
+  display:flex;
+  gap:16px;
+  align-items:center;
+}
+.h-meter {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:1;
+  min-width:80px;
+}
+.h-mlabel {
+  font-size:8px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  min-width:28px;
+}
+.h-mtrack {
+  flex:1;
+  height:2px;
+  background:var(--surface3);
+  border-radius:1px;
+  overflow:hidden;
+  position:relative;
+}
+.h-mfill {
+  height:100%;
+  border-radius:1px;
+  transition:width .7s cubic-bezier(.34,1.56,.64,1);
+  position:relative;
+}
+.h-mfill::after {
+  content:'';
+  position:absolute;
+  right:0;
+  top:-1px;
+  width:3px;
+  height:4px;
+  border-radius:1px;
+  background:inherit;
+  filter:brightness(1.4);
+}
+.h-mval {
+  font-size:10px;
+  font-weight:500;
+  min-width:22px;
+  text-align:right;
+  font-family:'Syne',sans-serif;
+}
+
+/* ─── SCENE ─── */
+#s-game { padding-top:0; }
+
+.scene-outer {
+  padding:40px 0 0;
+  animation: screenIn .35s cubic-bezier(.22,1,.36,1);
+}
+
+.scene-meta {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:20px;
+}
+.scene-day {
+  font-size:9px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--text3);
+}
+.scene-num-badge {
+  font-family:'Syne',sans-serif;
+  font-size:9px;
+  font-weight:700;
+  color:var(--accent);
+  background:var(--accent2);
+  border:1px solid rgba(200,255,0,.15);
+  padding:2px 8px;
+  letter-spacing:.1em;
+}
+.scene-branch-badge {
+  font-size:9px;
+  letter-spacing:.1em;
+  color:var(--text3);
+  border:1px solid var(--border);
+  padding:2px 8px;
+  margin-left:auto;
+}
+
+.scene-bg-num {
+  font-family:'Syne',sans-serif;
+  font-size:100px;
+  font-weight:800;
+  color:var(--surface2);
+  line-height:1;
+  margin-bottom:-22px;
+  user-select:none;
+  letter-spacing:-.04em;
+}
+
+.scene-title {
+  font-family:'Syne',sans-serif;
+  font-size:clamp(22px,5vw,36px);
+  font-weight:700;
+  line-height:1.1;
+  letter-spacing:-.025em;
+  margin-bottom:24px;
+}
+
+.scene-situation {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-left:2px solid var(--border2);
+  padding:20px 22px;
+  margin-bottom:10px;
+  font-size:13px;
+  color:var(--text2);
+  line-height:1.9;
+}
+.scene-situation em {
+  color:var(--text);
+  font-style:normal;
+}
+.scene-situation .context-note {
+  display:block;
+  margin-top:12px;
+  font-size:11px;
+  color:var(--text3);
+  border-top:1px solid var(--border);
+  padding-top:10px;
+  letter-spacing:.04em;
+}
+
+.scene-tension {
+  font-size:11px;
+  color:var(--text3);
+  letter-spacing:.08em;
+  padding:10px 0;
+  margin-bottom:20px;
+  border-bottom:1px solid var(--border);
+}
+
+.choices-header {
+  font-size:9px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:10px;
+}
+
+.choices { display:flex; flex-direction:column; gap:8px; margin-bottom:40px; }
+
+.choice {
+  display:flex;
+  align-items:flex-start;
+  gap:0;
+  background:var(--surface);
+  border:1px solid var(--border);
+  cursor:crosshair;
+  transition:all .18s;
+  overflow:hidden;
+  position:relative;
+}
+.choice:hover {
+  border-color:var(--border3);
+  background:var(--surface2);
+}
+.choice:hover .choice-bar { width:3px; }
+.choice:hover .choice-text { color:var(--text); }
+.choice:active { transform:scale(.995); }
+
+.choice-bar {
+  width:0;
+  background:var(--accent);
+  transition:width .2s ease;
+  flex-shrink:0;
+  align-self:stretch;
+}
+
+.choice-key-wrap {
+  padding:18px 16px 18px 18px;
+  display:flex;
+  align-items:flex-start;
+  flex-shrink:0;
+}
+.choice-key {
+  font-family:'Syne',sans-serif;
+  font-size:11px;
+  font-weight:700;
+  color:var(--accent);
+  line-height:1.6;
+}
+
+.choice-text {
+  padding:18px 20px 18px 0;
+  font-size:13px;
+  line-height:1.65;
+  color:var(--text2);
+  transition:color .18s;
+}
+
+/* ─── FEEDBACK MODAL ─── */
+.modal-bg {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.88);
+  z-index:500;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  backdrop-filter:blur(4px);
+}
+.modal-bg.on { display:flex; animation:fadeModal .2s ease; }
+@keyframes fadeModal { from{opacity:0} to{opacity:1} }
+
+.modal {
+  background:var(--surface);
+  border:1px solid var(--border2);
+  max-width:480px;
+  width:100%;
+  padding:32px;
+  position:relative;
+  animation:slideModal .3s cubic-bezier(.22,1,.36,1);
+}
+@keyframes slideModal { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+.modal-tag {
+  font-size:9px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.modal-tag-choice {
+  color:var(--accent);
+  background:var(--accent2);
+  border:1px solid rgba(200,255,0,.15);
+  padding:2px 8px;
+}
+
+.modal-title {
+  font-family:'Syne',sans-serif;
+  font-size:22px;
+  font-weight:700;
+  line-height:1.2;
+  margin-bottom:16px;
+  letter-spacing:-.02em;
+}
+
+.modal-body {
+  font-size:13px;
+  color:var(--text2);
+  line-height:1.85;
+  margin-bottom:22px;
+}
+
+.modal-note {
+  font-size:11px;
+  color:var(--text3);
+  font-style:italic;
+  border-left:2px solid var(--border2);
+  padding-left:12px;
+  margin-bottom:22px;
+  line-height:1.6;
+}
+
+.deltas {
+  display:flex;
+  gap:8px;
+  margin-bottom:28px;
+  flex-wrap:wrap;
+}
+.delta {
+  font-size:11px;
+  padding:4px 11px;
+  border-radius:1px;
+  font-family:'Syne',sans-serif;
+  font-weight:600;
+  letter-spacing:.04em;
+}
+.delta-up { background:rgba(125,255,107,.1); color:var(--green); border:1px solid rgba(125,255,107,.2); }
+.delta-dn { background:rgba(255,82,82,.1); color:var(--red); border:1px solid rgba(255,82,82,.2); }
+.delta-nt { background:var(--surface2); color:var(--text3); border:1px solid var(--border); }
+
+.modal-next-hint {
+  font-size:10px;
+  color:var(--text3);
+  margin-bottom:16px;
+  letter-spacing:.06em;
+}
+.modal-next-hint span { color:var(--text2); }
+
+.btn-continue {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:transparent;
+  border:1px solid var(--border2);
+  color:var(--text);
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+  padding:12px 24px;
+  cursor:crosshair;
+  transition:all .18s;
+  letter-spacing:.05em;
+}
+.btn-continue:hover {
+  border-color:var(--accent);
+  color:var(--accent);
+  background:var(--accent2);
+}
+
+/* ─── ENDING ─── */
+#s-end {
+  min-height:100vh;
+  display:none;
+  flex-direction:column;
+  justify-content:center;
+  padding:80px 0 60px;
+}
+#s-end.active { display:flex; }
+
+.end-week-summary {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  margin-bottom:40px;
+}
+.end-meter-cell {
+  background:var(--surface);
+  padding:20px;
+}
+.end-meter-name {
+  font-size:9px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.end-meter-val {
+  font-family:'Syne',sans-serif;
+  font-size:40px;
+  font-weight:800;
+  line-height:1;
+}
+.end-meter-bar {
+  height:2px;
+  background:var(--surface3);
+  margin-top:10px;
+  border-radius:1px;
+  overflow:hidden;
+}
+.end-meter-fill {
+  height:100%;
+  border-radius:1px;
+  transition:width 1s .3s cubic-bezier(.34,1.56,.64,1);
+}
+
+.end-kicker {
+  font-size:9px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.end-title {
+  font-family:'Syne',sans-serif;
+  font-size:clamp(40px,9vw,76px);
+  font-weight:800;
+  line-height:.9;
+  letter-spacing:-.04em;
+  margin-bottom:28px;
+}
+
+.end-body {
+  font-size:14px;
+  color:var(--text2);
+  line-height:1.9;
+  max-width:480px;
+  margin-bottom:32px;
+}
+
+.end-decisions {
+  margin-bottom:32px;
+}
+.end-decisions-title {
+  font-size:9px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--text3);
+  margin-bottom:12px;
+}
+.end-decision-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:8px 0;
+  border-bottom:1px solid var(--border);
+  font-size:12px;
+}
+.end-decision-scene {
+  color:var(--text3);
+  min-width:16px;
+  font-family:'Syne',sans-serif;
+  font-weight:700;
+  font-size:10px;
+}
+.end-decision-key {
+  font-family:'Syne',sans-serif;
+  font-weight:700;
+  font-size:11px;
+  color:var(--accent);
+  min-width:14px;
+}
+.end-decision-text {
+  color:var(--text2);
+  flex:1;
+  font-size:11px;
+}
+.end-decision-impact {
+  font-size:10px;
+  padding:2px 8px;
+  border-radius:1px;
+}
+.imp-good { color:var(--green); background:rgba(125,255,107,.08); }
+.imp-ok { color:var(--cred); background:rgba(255,201,64,.08); }
+.imp-bad { color:var(--red); background:rgba(255,82,82,.08); }
+
+.end-advice {
+  border:1px solid rgba(200,255,0,.2);
+  background:rgba(200,255,0,.04);
+  padding:22px;
+  margin-bottom:40px;
+}
+.end-advice-tag {
+  font-size:9px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:10px;
+}
+.end-advice-text {
+  font-size:13px;
+  color:var(--text2);
+  line-height:1.85;
+}
+
+.end-replay {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+}
+
+.btn-replay {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:transparent;
+  border:1px solid var(--border2);
+  color:var(--text);
+  font-family:'DM Mono',monospace;
+  font-size:12px;
+  padding:14px 28px;
+  cursor:crosshair;
+  transition:all .18s;
+  letter-spacing:.05em;
+}
+.btn-replay:hover { background:var(--accent); color:#000; border-color:var(--accent); }
+
+.share-note {
+  font-size:11px;
+  color:var(--text3);
+  letter-spacing:.06em;
+}
+
+/* ─── DAY TRANSITION ─── */
+.day-transition {
+  display:flex;
+  align-items:center;
+  gap:20px;
+  padding:32px 0 24px;
+}
+.day-transition-line { flex:1; height:1px; background:var(--border); }
+.day-transition-label {
+  font-size:9px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--text3);
+  white-space:nowrap;
+}
+
+/* ─── SCROLL HISTORY ─── */
+.history-scene {
+  opacity:.35;
+  pointer-events:none;
+  margin-bottom:0;
+  position:relative;
+}
+.history-scene::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(to bottom, transparent 60%, var(--bg));
+  pointer-events:none;
+}
+.history-chosen {
+  margin-top:8px;
+  padding:10px 14px;
+  background:var(--surface);
+  border-left:2px solid var(--accent);
+  font-size:12px;
+  color:var(--text3);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.history-chosen-key {
+  font-family:'Syne',sans-serif;
+  font-weight:700;
+  color:var(--accent);
+  font-size:11px;
+}
+</style>
+</head>
+<body>
+<div id="prog" style="width:0%"></div>
+<div id="root">
+
+  <!-- TITLE -->
+  <div id="s-title" class="screen active">
+    <p class="t-kicker">A narrative game about corporate survival</p>
+    <h1 class="t-headline">First<span class="accent">Week.</span></h1>
+    <div class="t-rule"></div>
+    <div class="t-meta">
+      <div class="t-meta-item"><div class="t-meta-dot" style="background:var(--vis)"></div>Visibility</div>
+      <div class="t-meta-item"><div class="t-meta-dot" style="background:var(--cred)"></div>Credibility</div>
+      <div class="t-meta-item"><div class="t-meta-dot" style="background:var(--nrg)"></div>Energy</div>
+      <div class="t-meta-item" style="margin-left:auto"><div class="t-meta-dot" style="background:var(--border3)"></div>15 scenarios</div>
+      <div class="t-meta-item"><div class="t-meta-dot" style="background:var(--border3)"></div>6 endings</div>
+    </div>
+    <p class="t-body">
+      You just started at a large multinational. You're still in university.<br>
+      Your manager is watching. Your colleagues are forming opinions.<br>
+      <strong>Every choice this week compounds.</strong> Not in a metaphor. In the actual game.
+    </p>
+    <div class="t-meters">
+      <div class="t-meter-cell">
+        <p class="t-meter-cell-name" style="color:var(--vis)">Visibility</p>
+        <p class="t-meter-cell-desc">Do people know who you are and what you're capable of</p>
+      </div>
+      <div class="t-meter-cell">
+        <p class="t-meter-cell-name" style="color:var(--cred)">Credibility</p>
+        <p class="t-meter-cell-desc">Do people trust your judgment when it counts</p>
+      </div>
+      <div class="t-meter-cell">
+        <p class="t-meter-cell-name" style="color:var(--nrg)">Energy</p>
+        <p class="t-meter-cell-desc">Your actual mental bandwidth — affects every decision you make</p>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="G.start()">Begin day one <span class="arrow">→</span></button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-scene-info">
+      <span class="hud-day-tag" id="hud-day">Day 1</span>
+      <span class="hud-scene-tag" id="hud-scene">Scene 01</span>
+      <span class="hud-path-tag" id="hud-path"></span>
+    </div>
+    <div class="hud-meters">
+      <div class="h-meter">
+        <span class="h-mlabel" style="color:var(--vis)">VIS</span>
+        <div class="h-mtrack"><div class="h-mfill" id="hm-vis" style="background:var(--vis);width:50%"></div></div>
+        <span class="h-mval" id="hv-vis" style="color:var(--vis)">50</span>
+      </div>
+      <div class="h-meter">
+        <span class="h-mlabel" style="color:var(--cred)">CRED</span>
+        <div class="h-mtrack"><div class="h-mfill" id="hm-cred" style="background:var(--cred);width:50%"></div></div>
+        <span class="h-mval" id="hv-cred" style="color:var(--cred)">50</span>
+      </div>
+      <div class="h-meter">
+        <span class="h-mlabel" style="color:var(--nrg)">NRG</span>
+        <div class="h-mtrack"><div class="h-mfill" id="hm-nrg" style="background:var(--nrg);width:50%"></div></div>
+        <span class="h-mval" id="hv-nrg" style="color:var(--nrg)">50</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="s-game" class="screen">
+    <div id="scene-history"></div>
+    <div id="scene-active"></div>
+  </div>
+
+  <!-- ENDING -->
+  <div id="s-end" class="screen">
+    <div class="end-week-summary">
+      <div class="end-meter-cell">
+        <p class="end-meter-name" style="color:var(--vis)">Visibility</p>
+        <p class="end-meter-val" id="e-vis" style="color:var(--vis)">0</p>
+        <div class="end-meter-bar"><div class="end-meter-fill" id="eb-vis" style="background:var(--vis);width:0%"></div></div>
+      </div>
+      <div class="end-meter-cell">
+        <p class="end-meter-name" style="color:var(--cred)">Credibility</p>
+        <p class="end-meter-val" id="e-cred" style="color:var(--cred)">0</p>
+        <div class="end-meter-bar"><div class="end-meter-fill" id="eb-cred" style="background:var(--cred);width:0%"></div></div>
+      </div>
+      <div class="end-meter-cell">
+        <p class="end-meter-name" style="color:var(--nrg)">Energy</p>
+        <p class="end-meter-val" id="e-nrg" style="color:var(--nrg)">0</p>
+        <div class="end-meter-bar"><div class="end-meter-fill" id="eb-nrg" style="background:var(--nrg);width:0%"></div></div>
+      </div>
+    </div>
+    <p class="end-kicker" id="e-kicker">// Week complete</p>
+    <h2 class="end-title" id="e-title">—</h2>
+    <p class="end-body" id="e-body"></p>
+    <div class="end-decisions">
+      <p class="end-decisions-title">// Your decisions this week</p>
+      <div id="e-decision-log"></div>
+    </div>
+    <div class="end-advice">
+      <p class="end-advice-tag">// What this means going forward</p>
+      <p class="end-advice-text" id="e-advice"></p>
+    </div>
+    <div class="end-replay">
+      <button class="btn-replay" onclick="G.restart()">↺ Play again</button>
+      <span class="share-note">Different choices unlock different scenarios</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- FEEDBACK MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-tag">
+      <span>You chose</span>
+      <span class="modal-tag-choice" id="m-choice-key">A</span>
+      <span id="m-outcome-label" style="color:var(--text2);font-size:9px;letter-spacing:.1em"></span>
+    </div>
+    <h3 class="modal-title" id="m-title"></h3>
+    <p class="modal-body" id="m-body"></p>
+    <p class="modal-note" id="m-note"></p>
+    <div class="deltas" id="m-deltas"></div>
+    <p class="modal-next-hint" id="m-next-hint"></p>
+    <button class="btn-continue" onclick="G.advance()">Continue <span style="color:var(--accent)">→</span></button>
+  </div>
+</div>
+
+<script>
+// ─── SCENE DATA ───
+// Each scene: id, day, title, situation, tension, choices[]
+// Each choice: key, text, outcome{title,body,note,label,d:{v,c,n}}, next (scene id or null for auto)
+// Branching: certain choices unlock different follow-up scenes
+
+const SCENES = {
+
+  // ── DAY 1 ──
+  s01: {
+    id:'s01', day:'Day 1 — Orientation', label:'01',
+    title:'The introduction moment',
+    situation:`Your manager introduces you to the team in the weekly stand-up. <em>Eight pairs of eyes turn toward you.</em> "Tell us a bit about yourself." You have sixty seconds. The room is completely quiet.`,
+    tension:'First impressions set a baseline that takes months to undo.',
+    choices:[
+      { key:'A', text:'Keep it short and professional — name, degree, what you\'ll be working on. Nothing more.',
+        outcome:{ title:'Clean and composed', body:`You came across as measured. Nobody's impressed, but nobody's uncomfortable either. Your manager nodded once — which in corporate language means "acceptable." You've set a neutral baseline. Everything from here is yours to build on.`, note:`The quiet confidence play. Works if you back it up with visible work fast.`, label:'Safe', d:{v:0,c:12,n:0} }, next:'s02' },
+      { key:'B', text:'Show some personality — go slightly beyond the job title, mention something real.',
+        outcome:{ title:'They remember your name', body:`There was a slight risk — the room could have been dry. But you read it correctly. Two people smiled. Your manager's expression shifted from polite to genuinely engaged. You're a person to them now, not just a title on an org chart.`, note:`High ceiling, real risk. If the room had been cold, this lands badly.`, label:'High variance', d:{v:18,c:8,n:5} }, next:'s02' },
+      { key:'C', text:'You prepared for this. Deliver your polished, well-structured 90-second pitch.',
+        outcome:{ title:'A little too rehearsed', body:`It was technically excellent. It was also clearly scripted — the rhythm was off in a way that people in rooms like this notice immediately. One colleague glanced at their phone. Your manager smiled politely. The content was right; the delivery felt like a performance.`, note:`Preparation is good. Invisible preparation is better.`, label:'Misfire', d:{v:5,c:-8,n:-5} }, next:'s02' }
+    ]
+  },
+
+  s02: {
+    id:'s02', day:'Day 1 — Orientation', label:'02',
+    title:'The senior colleague trap',
+    situation:`A senior colleague walks you through a core process — something you studied extensively. They're explaining it like you've never encountered it. <em>You know this material better than they're presenting it.</em> There's even a factual imprecision in what they just said.`,
+    tension:'How you handle being underestimated on day one follows you.',
+    choices:[
+      { key:'A', text:'Stay quiet. Nod along. Let them finish the full explanation.',
+        outcome:{ title:'The silent play', body:`You swallowed it. You spent twenty minutes pretending. The frustration is real — your Energy takes a quiet hit from performing ignorance. But you didn't step on anyone's ego on day one, and that matters more than it should in a new environment.`, note:`Short-term cost, long-term neutral. The question is whether you ever recover the signal.`, label:'Safe but costly', d:{v:0,c:0,n:-12} }, next:'s03' },
+      { key:'B', text:'Mention you\'re familiar, then ask a deeper technical question to show it.',
+        outcome:{ title:'Smart signal', body:`The colleague paused when you asked your follow-up question. Then the real conversation started — they engaged at a completely different level. Your manager, walking by, slowed down and caught the last thirty seconds of the exchange. This is how you show capability without announcing it.`, note:`Questions beat corrections. Every time. This is the move.`, label:'Best outcome', d:{v:12,c:18,n:5} }, next:'s03' },
+      { key:'C', text:'Politely point out the factual imprecision. It matters for the work.',
+        outcome:{ title:'Technically right, socially expensive', body:`You were correct. The detail did matter. But corrections on day one, in front of others, register differently from corrections in week four. The colleague smiled. It did not reach their eyes. You've created a dynamic that will take weeks to normalize.`, note:`Being right and being effective aren't the same thing yet.`, label:'Wrong moment', d:{v:5,c:-14,n:0} }, next:'s03' }
+    ]
+  },
+
+  // ── DAY 2 ──
+  s03: {
+    id:'s03', day:'Day 2 — First real task', label:'03',
+    title:'The vague assignment',
+    situation:`Your manager sends a message at 9:04am: <em>"Can you prepare a project status summary for tomorrow's client meeting? EOD works."</em> No template. No context on format, length, or audience. You check the shared drive — three different formats from three different people. EOD is in six hours.`,
+    tension:'How you handle ambiguity on a first task defines how you handle it forever.',
+    choices:[
+      { key:'A', text:'Figure it out alone. You don\'t want to look like you can\'t handle a basic task.',
+        outcome:{ title:'Effort without alignment', body:`You built something thorough and well-structured over four hours. Your manager glanced at it and said, calmly: "Ah, this isn't quite the format we use for clients — let me show you." You did real work that missed the target. The confidence hit is quiet but genuine.`, note:`In consulting, this is called a scope misalignment. Same principle.`, label:'Misaligned', d:{v:-5,c:-15,n:-15} }, next:'s04' },
+      { key:'B', text:'Ask a colleague informally what format they usually use for this.',
+        outcome:{ title:'Efficient and right', body:`Your colleague pulled up an old example in under two minutes. You had the correct structure by lunch, submitted something that matched expectations precisely, and had time to make it genuinely good. No drama. This is how experienced professionals actually operate.`, note:`Asking colleagues is systematically underused by people who want to look capable.`, label:'Smart', d:{v:0,c:12,n:8} }, next:'s04' },
+      { key:'C', text:'Go directly to your manager and ask for clarification on format and audience.',
+        outcome:{ title:'Shows you think upstream', body:`Your manager said: "Good question — here's exactly what the client needs to see." Two minutes of conversation saved three hours of rework. More importantly, it signaled something: you think about the output before diving into the process.`, note:`Managers who understand work respect this. Some don't. Yours did.`, label:'Proactive', d:{v:12,c:12,n:0} }, next:'s04' }
+    ]
+  },
+
+  s04: {
+    id:'s04', day:'Day 2 — First real task', label:'04',
+    title:'The group chat message',
+    situation:`You've been added to the team WhatsApp. At 6pm, a senior colleague sends a voice note: <em>"I genuinely don't understand why leadership approved this timeline — it's completely disconnected from reality."</em> Four people send laughing emojis. A fire emoji. The chat goes quiet.`,
+    tension:'Your first move in a new social environment becomes a data point about who you are.',
+    choices:[
+      { key:'A', text:'React with 😂 — match the energy, fit in.',
+        outcome:{ title:'In the room, on record', body:`You got a quick sense of belonging. The colleague even replied directly to you. But this group has your manager in it — you checked the member list three minutes later. The chat has a memory longer than the moment. You've committed to a camp before you understand the landscape.`, note:`Social capital in new environments has a risk-adjusted cost.`, label:'Short-term gain', d:{v:8,c:-12,n:5} }, next:'s05' },
+      { key:'B', text:'Don\'t react at all. Read it. Put your phone down.',
+        outcome:{ title:'Invisible and measured', body:`Nobody noticed. Nobody judged. You were reading the room without committing to it. Weeks later, your manager mentioned offhand that they appreciated you were "measured" — which is the word professionals use when they've been quietly watching and approving.`, note:`Silence in a new environment reads as maturity, not indifference.`, label:'Measured', d:{v:-5,c:8,n:0} }, next:'s05' },
+      { key:'C', text:'Reply professionally, pivot the energy: "Tight timelines — let me know if I can help from my end."',
+        outcome:{ title:'The long-term move', body:`It felt slightly formal in the moment. One person sent a thumbs-up. But three months from now, when trust is established through patterns — this is the kind of early signal that matters. Your manager screenshot it and sent it to their manager. You'll never know this happened.`, note:`Your written tone in work channels is a permanent record.`, label:'Best outcome', d:{v:8,c:18,n:-5} }, next:'s05' }
+    ]
+  },
+
+  // ── DAY 3 ──
+  s05: {
+    id:'s05', day:'Day 3 — Pressure test', label:'05',
+    title:'The deadline clash',
+    situation:`Your manager needs a deliverable by 8am tomorrow — it's for a client meeting, it's important. Your professor just sent a message: <em>exam rescheduled to tomorrow, same time slot.</em> You cannot do both at full capacity. This isn't hypothetical.`,
+    tension:'How you handle this tells your manager more about you than a month of normal work.',
+    choices:[
+      { key:'A', text:'Prioritize work. The job is your future — the grade is just a number.',
+        outcome:{ title:'Silent sacrifice', body:`You submitted a solid deliverable. Your exam grade took a hit you'll feel at semester end. Your manager didn't know any of this happened — which means you absorbed the full cost and received none of the credit. Silent sacrifice is not a strategy. It's a pattern that burns people out.`, note:`Sacrifices that aren't communicated don't build goodwill. They just cost you.`, label:'Costly', d:{v:5,c:5,n:-22} }, next:'s06' },
+      { key:'B', text:'Prioritize the exam. Your GPA is the backup plan if this doesn\'t work out.',
+        outcome:{ title:'GPA protected, perception cost', body:`You did well on the exam. A colleague stepped in on the deliverable. Your manager noticed you weren't available — filed it away. Nothing was said at the time. But things get filed in ways that surface later, in rooms you're not in, during conversations about who to involve in the next big project.`, note:`The right personal decision. A real professional cost.`, label:'Trade-off', d:{v:-15,c:-5,n:8} }, next:'s06' },
+      { key:'C', text:'Message your manager directly: conflict, ask for a 24-hour extension with a specific new time.',
+        outcome:{ title:'Honest and specific', body:`"I have a rescheduled exam at 9am — I can have this to you by 11am instead of 8. Will that work for the meeting?" They replied in three minutes: "Yes, that's fine." Managers who respect people remember moments like this. And the ones who don't — you just found out early enough to plan around it.`, note:`Specific requests beat vague apologies. Always include the new deadline.`, label:'Best outcome', d:{v:12,c:22,n:5} }, next:'s06' }
+    ]
+  },
+
+  s06: {
+    id:'s06', day:'Day 3 — Pressure test', label:'06',
+    title:'You spot a mistake',
+    situation:`Reviewing a report your team will present to a client tomorrow, you find a data error. The numbers in one section don't reconcile — it's the kind of thing that will surface badly in a client meeting. <em>It's not your work. The person who wrote it is two levels senior to you.</em> You have until end of day.`,
+    tension:'What you do when you see a problem that isn\'t technically yours defines your character here.',
+    choices:[
+      { key:'A', text:'Fix it quietly in the file. Problem solved, no awkwardness.',
+        outcome:{ title:'Fixed but invisible', body:`The meeting went well. Nobody knew about the error. Nobody knew you fixed it. You protected the team from embarrassment and received exactly zero acknowledgment for it. This is a real thing that happens constantly in corporate environments — and it's one of the primary reasons capable people become invisible.`, note:`Good deed, no receipt. Not a strategy.`, label:'Invisible', d:{v:-5,c:5,n:-5} }, next:'s07a' },
+      { key:'B', text:'Message the colleague privately before end of day: flag it quietly, give them the chance to fix it.',
+        outcome:{ title:'The trust-building move', body:`The colleague paused, checked, came back fifteen minutes later: "You're completely right — thank you for catching that." They mentioned it to your manager. Your manager brought it up to you the next morning, casually. This is exactly how professional reputations actually get built — not through grand gestures, but through this.`, note:`Protecting the team is always better than protecting your comfort.`, label:'Best outcome', d:{v:12,c:22,n:0} }, next:'s07b' },
+      { key:'C', text:'It\'s not your section. You\'re still learning. Not your responsibility yet.',
+        outcome:{ title:'The error surfaces', body:`The client caught it in the meeting. The room went quiet for a long moment. Your manager handled it professionally. During the internal debrief, someone mentioned the report had been shared for review the previous day. You had seen it. That fact will never be spoken aloud. It will just exist.`, note:`Silence becomes complicity in hindsight. Especially when you\'re new.`, label:'Damaging', d:{v:-12,c:-22,n:-8} }, next:'s07a' }
+    ]
+  },
+
+  // ── DAY 4 BRANCH A (fixed quietly or said nothing) ──
+  s07a: {
+    id:'s07a', day:'Day 4 — Politics', label:'07',
+    title:'Two managers, one intern',
+    situation:`A department head from a different team approaches you directly in the corridor: <em>"I heard you're sharp with data. We have a small analysis that needs a second pair of eyes — shouldn't take more than half a day."</em> Your direct manager didn't approve this. You have the capacity. The other person is senior.`,
+    tension:'Every yes you give outside your direct chain is a decision about trust and loyalty.',
+    choices:[
+      { key:'A', text:'Say yes immediately. More exposure, more experience.',
+        outcome:{ title:'Your manager found out', body:`You completed the analysis. It was good work. Then your manager asked what you'd been working on yesterday afternoon. There was a pause. You explained. They said "I see" and moved on. Those two words, in that tone, are the kind of thing that follows you to the next project discussion.`, note:`Chain of command exists because organizations need predictability. You just reduced yours.`, label:'Protocol breach', d:{v:5,c:-15,n:0} }, next:'s08' },
+      { key:'B', text:'Say you\'d love to help, but you need to check with your direct manager first.',
+        outcome:{ title:'Correct protocol, full upside', body:`Your manager approved it in three minutes. You completed the work. Both managers have now seen you operate correctly. You gained cross-functional visibility while staying inside the right structure. This is the answer — not because it\'s cautious, but because it\'s right.`, note:`The correct move is usually also the strategically optimal one.`, label:'Best outcome', d:{v:20,c:15,n:-5} }, next:'s08' },
+      { key:'C', text:'Decline politely. Stay focused on your own team\'s priorities.',
+        outcome:{ title:'Focused, but a missed signal', body:`Your manager heard you'd declined and said nothing. What you didn't know: the other team's project became a major cross-functional initiative. The people who helped early got pulled into the core team. Declining wasn't wrong. But the cost was invisible at the time.`, note:`Saying no always costs something. The question is whether you're pricing it correctly.`, label:'Opportunity cost', d:{v:-10,c:5,n:8} }, next:'s08' }
+    ]
+  },
+
+  // ── DAY 4 BRANCH B (flagged the mistake well) ──
+  s07b: {
+    id:'s07b', day:'Day 4 — Politics', label:'07',
+    title:'The unexpected meeting invite',
+    situation:`Your manager adds you to a calendar invite titled "Client Strategy — Core Team." It's scheduled for tomorrow. There are seven names on the invite. <em>You are the most junior person on the list by a significant margin.</em> No explanation is given for why you were included.`,
+    tension:'Being in rooms you haven\'t earned yet is both an opportunity and a test.',
+    choices:[
+      { key:'A', text:'Prepare extensively — research every person on the invite, study the client background.',
+        outcome:{ title:'Quietly prepared', body:`You arrived knowing more context than most people in the room. You didn't speak much, but when you did, it was precise. Your manager looked over once during one of your comments. This is the way you use opportunities like this — you don't announce your preparation, you let it show through the quality of what you contribute.`, note:`Preparation is invisible. Its outputs are not.`, label:'Right move', d:{v:12,c:15,n:-8} }, next:'s08' },
+      { key:'B', text:'Attend normally. You\'ll follow the conversation and contribute if something relevant comes up.',
+        outcome:{ title:'Present but passive', body:`You followed everything. You understood most of it. You contributed nothing. At the end, your manager asked you afterward what you thought. You gave a reasonable answer. They nodded. The opportunity to demonstrate that the inclusion was earned passed quietly.`, note:`Being in the room is not the same as being in the conversation.`, label:'Missed', d:{v:5,c:0,n:0} }, next:'s08' },
+      { key:'C', text:'Message your manager before the meeting: ask if there\'s anything specific they want you to contribute.',
+        outcome:{ title:'Showed up with a role', body:`Your manager replied: "Good question — I want you to track the action items and flag any data gaps you notice." You walked in with a defined purpose. You executed it cleanly. Two people asked your manager afterward who you were. That specific question is the thing you want people asking.`, note:`Asking for a role is better than waiting to be given one.`, label:'Best outcome', d:{v:18,c:20,n:-5} }, next:'s08' }
+    ]
+  },
+
+  // ── DAY 4 CONTINUED ──
+  s08: {
+    id:'s08', day:'Day 4 — Politics', label:'08',
+    title:'The after-work invite',
+    situation:`The full team is going out after work. It's Thursday. Your manager will be there. You're running on low energy — this has been a long week. You also have an 8am class tomorrow. <em>But the entire team is going, and declining feels like a statement you didn't intend to make.</em>`,
+    tension:'How you protect your energy while staying visible is a skill most people take years to develop.',
+    choices:[
+      { key:'A', text:'Go and stay the whole night. Team relationships are built in these moments.',
+        outcome:{ title:'You stayed. You paid.', body:`It was a genuinely good night. Two colleagues opened up in ways they wouldn't in a meeting room. You got closer to people. You also got home at 1am, missed your 8am, and showed up to work on Friday visibly running on empty. The energy debt didn't just affect Friday — it affected how you handled the final day's decisions.`, note:`Energy debt compounds. Friday's scenarios will be harder.`, label:'High cost', d:{v:12,c:0,n:-28} }, next:'s09' },
+      { key:'B', text:'Go for an hour. Be genuinely present. Leave cleanly with a real reason.',
+        outcome:{ title:'Quality over quantity', body:`You stayed for the first round. You were actually there — no phone, real conversations. Then you left clearly: "Early morning, but this was great." Your manager smiled. The team understood. Boundaries communicated with warmth are almost always respected. You protected your energy and your presence simultaneously.`, note:`The best outcome. Presence over duration.`, label:'Best outcome', d:{v:12,c:10,n:-5} }, next:'s09' },
+      { key:'C', text:'Skip it. Send a genuine message saying you have an early commitment.',
+        outcome:{ title:'Read the room wrong', body:`Your message was warm and well-worded. But the team bonded over something that evening — an inside joke, a real conversation, a moment — and you weren't part of it. These exclusions are rarely intentional. They compound quietly over weeks until you notice you're slightly outside something you can't name.`, note:`Energy saved, connection cost. Sometimes the trade is wrong.`, label:'Isolation risk', d:{v:-15,c:0,n:12} }, next:'s09' }
+    ]
+  },
+
+  // ── DAY 5 ──
+  s09: {
+    id:'s09', day:'Day 5 — The verdict', label:'09',
+    title:'End of week check-in',
+    situation:`Your manager calls you for a 15-minute meeting: <em>"Just checking in — how do you feel the week went?"</em> This is the first time you've had one-on-one time since day one. You have this window to shape how they see you before they form their own complete narrative. How you answer matters more than you think.`,
+    tension:'Self-assessment in a professional context is a skill. Most people fail it in one of two directions.',
+    choices:[
+      { key:'A', text:'Be honest. Name what was hard, what you learned, what you\'d do differently.',
+        outcome:{ title:'Self-awareness changes the frame', body:`"I noticed you struggled a bit with the format on Wednesday but figured it out quickly — that's the right instinct." They had already seen it. You naming it first transformed what it meant. Honest self-assessment is rare at any level. Your manager just learned something about you that will be very hard to unsee.`, note:`The thing you're worried they already noticed — they already noticed. Name it first.`, label:'Best outcome', d:{v:10,c:22,n:5} }, next:'s10' },
+      { key:'B', text:'Lead with your wins. Project confidence. Keep what was hard to yourself.',
+        outcome:{ title:'Selective honesty reads as selective', body:`They nodded through your wins. Then they mentioned the Wednesday format situation anyway. You recovered well — but there was a visible gap between your framing and theirs. Confidence is valuable. Confidence that doesn't account for the other person's information is just performance.`, note:`They always know more than you think. Account for it.`, label:'Partial', d:{v:5,c:5,n:0} }, next:'s10' },
+      { key:'C', text:'Flip it. Ask for their feedback before you say anything about yourself.',
+        outcome:{ title:'Emotional intelligence noted', body:`"I appreciate that." They shared three observations — two positive, one specific developmental note. Because you listened first, you responded to what actually mattered to them rather than what you'd prepared to say. The entire register of the meeting shifted. You left knowing exactly where you stood.`, note:`Listening in a feedback context is a skill most people never develop.`, label:'Strong move', d:{v:12,c:18,n:5} }, next:'s10' }
+    ]
+  },
+
+  s10: {
+    id:'s10', day:'Day 5 — The verdict', label:'10',
+    title:'The opportunity drop',
+    situation:`At the end of your check-in, your manager adds: <em>"There's a larger project starting next month — cross-functional, client-facing, visible internally. We'd consider involving you if you're interested."</em> This wasn't offered to the other interns. The meeting is about to end.`,
+    tension:'How you respond to an unexpected opportunity reveals your judgment under pressure.',
+    choices:[
+      { key:'A', text:'Say yes immediately. You\'re not passing this up.',
+        outcome:{ title:'Committed without information', body:`You said yes. They said great. Two weeks later you discovered the project runs directly through your final exam period. You're fully committed now. Enthusiasm is valuable. Enthusiasm without information is just speed without direction — and the cost lands entirely on you.`, note:`Yes is a contract. Read the terms first.`, label:'Uninformed', d:{v:10,c:-8,n:-5} }, next:'s11' },
+      { key:'B', text:'Express genuine interest, then ask what the scope and time commitment look like.',
+        outcome:{ title:'The right question', body:`They walked you through the project. You asked two precise follow-up questions. By the end of the conversation you were already thinking about how to contribute specifically. Your manager sent a follow-up email that evening with the full brief. The project is yours now — and you entered it with full information.`, note:`Thoughtful interest beats blind enthusiasm every time.`, label:'Best outcome', d:{v:15,c:22,n:0} }, next:'s11' },
+      { key:'C', text:'Be honest about your semester load. Ask if partial involvement is possible.',
+        outcome:{ title:'Honest and trusted', body:`"I want to make sure I can contribute properly, not just be a name on the project. My schedule gets complicated in the second half of the semester." They paused. Then: "That's actually very useful to know upfront." They scoped your involvement accordingly. You delivered fully on what you committed to.`, note:`Knowing your limits and stating them early is a senior skill.`, label:'Respected', d:{v:10,c:25,n:5} }, next:'s11' }
+    ]
+  },
+
+  // ── DAY 5 FINAL DECISIONS ──
+  s11: {
+    id:'s11', day:'Day 5 — Final hours', label:'11',
+    title:'The colleague asks for a favor',
+    situation:`A colleague — not close, but someone you've worked alongside all week — catches you before you leave: <em>"I know this is a big ask, but I'm behind on a submission. Could you look over my draft tonight and give me quick feedback? Takes thirty minutes max."</em> You're exhausted. You have your own things to finish.`,
+    tension:'Small favors in a first week define the kind of colleague you become.',
+    choices:[
+      { key:'A', text:'Say yes. You can find thirty minutes.',
+        outcome:{ title:'The deposit', body:`You read the draft at 9pm. Left three specific, useful comments. They responded within the hour: "This is exactly what I needed." Small acts of genuine help in the first week get remembered disproportionately. This person will return this when it matters and when you won't expect it.`, note:`Favors in a new environment compound at unusually high rates.`, label:'Good investment', d:{v:5,c:8,n:-8} }, next:'s12' },
+      { key:'B', text:'Be honest — you\'re too depleted tonight, but offer to help tomorrow morning before the submission.',
+        outcome:{ title:'Honest and reliable', body:`They appreciated the honesty. You gave them thirty minutes the next morning, which was better work than you would have done exhausted at night. They submitted on time. You kept your word. This is what professional reliability actually looks like — not saying yes to everything, but following through on what you commit to.`, note:`Reliability on small commitments builds more trust than enthusiasm on large ones.`, label:'Reliable', d:{v:0,c:10,n:0} }, next:'s12' },
+      { key:'C', text:'Decline. You genuinely cannot take anything else on tonight.',
+        outcome:{ title:'Boundary held', body:`You said no clearly but warmly. They understood. You protected your energy for Friday morning. The relationship didn't suffer — people who ask favors and get a genuine no generally respect it more than a reluctant yes. This was the right call given your meter. The question is whether you've been protecting your energy all week or just now.`, note:`Saying no is fine. The question is whether you have a pattern to stand on.`, label:'Boundary', d:{v:-5,c:0,n:8} }, next:'s12' }
+    ]
+  },
+
+  s12: {
+    id:'s12', day:'Day 5 — Final hours', label:'12',
+    title:'The overheard conversation',
+    situation:`You're getting coffee before heading out. You overhear your manager talking to another senior person: <em>"The new one has good instincts — just needs to decide what kind of professional they want to be."</em> The conversation ends before you hear more. They don't know you heard.`,
+    tension:'What you do with information you weren\'t supposed to have defines your character.',
+    choices:[
+      { key:'A', text:'Let it go. Pretend you didn\'t hear it. File it internally.',
+        outcome:{ title:'Processed privately', body:`You didn't react. You carried it with you for the rest of the day — turning the phrase over, trying to understand what it meant. "Decide what kind of professional they want to be." You don't know if it was concern or encouragement. But you're thinking about it, which means it's already doing its job.`, note:`Some information is most useful when you sit with it quietly.`, label:'Internal', d:{v:0,c:0,n:-5} }, next:'s13' },
+      { key:'B', text:'Bring it up with your manager directly: "I think I overheard something — is there feedback I should know?"',
+        outcome:{ title:'Directness lands well', body:`Your manager paused. Then they smiled — not the polite kind: "I appreciate you asking directly." They gave you the full version of what they'd been thinking. It was more nuanced and more positive than the fragment suggested. Direct communication, when done cleanly, almost always produces better information than inference.`, note:`Most people never ask for the full version. You did.`, label:'Bold', d:{v:8,c:15,n:5} }, next:'s13' },
+      { key:'C', text:'Ask a colleague casually if they know what your manager thinks of your first week.',
+        outcome:{ title:'Third-hand information', body:`Your colleague gave you their interpretation of your manager's general personality, which wasn't quite what you asked for. You left with an impression — but impressions from second-hand sources are usually more about the source than the subject. You spent the rest of the day with an unclear picture when a clear one was available.`, note:`Go to the source. Always go to the source.`, label:'Indirect', d:{v:-5,c:0,n:-5} }, next:'s13' }
+    ]
+  },
+
+  s13: {
+    id:'s13', day:'Day 5 — Final hours', label:'13',
+    title:'The Friday message',
+    situation:`It's 5:30pm on Friday. You're about to close your laptop. A new message from your manager: <em>"Quick question — do you have the original data file from the Wednesday report? Need it for something next week."</em> You have it. It will take four minutes to send with proper context. You're technically off the clock.`,
+    tension:'Small responsiveness signals compound into a reputation you don\'t fully control.',
+    choices:[
+      { key:'A', text:'Send it now with a brief note explaining the file structure.',
+        outcome:{ title:'Four minutes that matter', body:`You sent it clean and clear. Your manager replied: "Perfect — have a good weekend." It took you four minutes. The signal it sent was about an order of magnitude larger than the effort. Responsiveness on small things in the first week becomes a baseline expectation — make sure you can sustain it.`, note:`Only do this if you can sustain it. Baselines you set stick.`, label:'Reliable', d:{v:8,c:12,n:-3} }, next:'s14' },
+      { key:'B', text:'Reply that you have it and will send it first thing Monday morning.',
+        outcome:{ title:'Clear and boundaried', body:`Your manager replied: "No problem, Monday works." Clean. Professional. You protected your weekend without sacrificing the relationship. The key was the acknowledgment — you didn't go dark, you responded and set a clear expectation. This is what professional communication looks like after hours.`, note:`Acknowledging and deferring is always better than silence.`, label:'Balanced', d:{v:0,c:5,n:5} }, next:'s14' },
+      { key:'C', text:'Don\'t respond until Monday. You\'re done for the week.',
+        outcome:{ title:'Silence reads as absence', body:`Your manager waited. They eventually found the file themselves. On Monday morning, they mentioned it in passing — no accusation, just a mention. But in a first week, every data point is weighted more heavily than it will be in month three. Silence on a simple question in week one isn't work-life balance. It's a missed signal.`, note:`The cost here isn\'t the task. It\'s what the silence communicated.`, label:'Misread', d:{v:-8,c:-8,n:8} }, next:'s14' }
+    ]
+  },
+
+  s14: {
+    id:'s14', day:'Day 5 — Final hours', label:'14',
+    title:'Reflecting on the week',
+    situation:`You're on your way home. The week is done. You have fifteen minutes and you're thinking about it — what happened, what you'd do differently, what this week is going to mean for the weeks that follow. <em>Your manager said "decide what kind of professional you want to be."</em> This is the first moment you've had to actually think about that.`,
+    tension:'The decisions you make about how to process experience determine how fast you grow.',
+    choices:[
+      { key:'A', text:'Write it down. Every significant moment from this week, what you did, what you\'d change.',
+        outcome:{ title:'The compound move', body:`You opened your notes app and wrote for twenty minutes. Some of it was uncomfortable to read back. The vague assignment, the group chat, the overheard conversation — seeing them as a sequence rather than isolated events showed you something about your default patterns. This twenty minutes will be worth more than ten hours of future work.`, note:`The debrief is the skill. Most people skip it.`, label:'Best habit', d:{v:0,c:0,n:10} }, next:'s15' },
+      { key:'B', text:'Call someone you trust — friend, family — and talk through it.',
+        outcome:{ title:'External processing', body:`You talked for forty minutes. The other person asked two questions that reframed things in ways you hadn't considered. Processing with someone who knows you but isn't in your workplace gives you a perspective you can\'t get from inside the situation. You got home lighter.`, note:`Your external network is part of your professional infrastructure.`, label:'Good', d:{v:0,c:0,n:8} }, next:'s15' },
+      { key:'C', text:'Decompress. Stop thinking about work. You\'ve earned the rest.',
+        outcome:{ title:'Reset is real', body:`You disconnected completely. No replay, no analysis. You recharged in a way you couldn\'t have otherwise. The risk is that the patterns from this week — both the ones that served you and the ones that didn't — remain unexamined and repeat. Rest is not optional. Reflection is also not optional. They don\'t cancel each other out.`, note:`Rest without reflection is recovery without learning.`, label:'Neutral', d:{v:0,c:0,n:15} }, next:'s15' }
+    ]
+  },
+
+  s15: {
+    id:'s15', day:'Day 5 — Final hours', label:'15',
+    title:'The last thing',
+    situation:`Monday morning. Your manager sends you a message: <em>"We're putting together the team for next quarter's flagship project. I'm going to recommend you for a spot. Wanted you to hear it from me first."</em> This is not guaranteed yet. It's an intention. <em>The offer is based entirely on the person you showed yourself to be this week.</em>`,
+    tension:'This is not really a decision. It\'s a mirror.',
+    choices:[
+      { key:'A', text:'"Thank you. I won\'t let you down."',
+        outcome:{ title:'The promise', body:`Simple. Direct. No performance. Your manager read it and forwarded it to the project lead with a single line: "This is who I\'m recommending." The week you just had either earned this moment or it didn\'t. The message is just the final signal of a pattern that was already clear.`, note:`Your week speaks. This message just ends the sentence.`, label:'Clean', d:{v:5,c:8,n:0} }, next:null },
+      { key:'B', text:'"I\'m genuinely grateful for the opportunity — can we talk briefly about what the role would involve before I commit?"',
+        outcome:{ title:'The right question, again', body:`Your manager replied: "Yes — actually, I'm glad you asked. Let me walk you through it properly." The conversation that followed was more substantive than most people get before joining a project. You entered it with full information and a defined role. This is the ending you earned.`, note:`You asked the same question that changed week one. It changed this moment too.`, label:'Best outcome', d:{v:10,c:15,n:5} }, next:null },
+      { key:'C', text:'"This means a lot. I\'ve been thinking about exactly this kind of growth."',
+        outcome:{ title:'The authentic response', body:`Your manager smiled reading it. "That's what I wanted to hear." The specificity — that you'd been thinking about it, that it aligned with something you were working toward — made it land differently from a generic thank-you. You told a small piece of a real story. That's what people remember.`, note:`Authenticity in professional communication is rarer than it should be.`, label:'Genuine', d:{v:8,c:10,n:5} }, next:null }
+    ]
+  }
+};
+
+// ── ENDINGS ──
+const ENDINGS = [
+  {
+    id:'rising-star',
+    test: s => s.cred >= 75 && s.vis >= 75,
+    kicker:'// Ending 01 — The ideal outcome',
+    title:'The Rising\nStar.',
+    color:'#c8ff00',
+    body:`Your manager is recommending you for the next project before the week is officially over. You threaded the needle — visible enough to be remembered, credible enough to be trusted. This combination is genuinely rare. Most people optimize for one at the cost of the other. You didn't. The week you just had is the kind of week that defines the professional you become for the next decade.`,
+    advice:`What this means going forward: You have a window of momentum. Use it. Schedule a proper 1:1 with your manager in week two — not to impress, but to get clear on what the next 90 days should look like. The people who rise fast aren't the ones who work harder. They're the ones who work on the right things. You've earned the right to start shaping that.`
+  },
+  {
+    id:'trusted-operator',
+    test: s => s.cred >= 72 && s.vis < 72,
+    kicker:'// Ending 02 — The ceiling problem',
+    title:'The Trusted\nOperator.',
+    color:'#4db8ff',
+    body:`People trust your judgment. They rely on your work. They just don't think of you when the room is deciding who to put on the high-visibility project. Credibility without visibility is a career ceiling — you're competent and present, but invisible in the moments that shape trajectories. This is one of the most common traps for technically excellent people. You're in it.`,
+    advice:`What this means going forward: Pick one deliberate visibility action per week. Speak first in the next meeting. Offer to present the thing you usually just prepare. Write the summary email instead of waiting for someone else to. The gap closes through reps, not through a single moment.`
+  },
+  {
+    id:'eager-one',
+    test: s => s.vis >= 72 && s.cred < 72,
+    kicker:'// Ending 03 — The perception gap',
+    title:'The\nEager One.',
+    color:'#ffc940',
+    body:`Everyone knows your name. Not everyone fully trusts your judgment yet. You moved fast, showed up strongly, made your presence felt — and a few of your decisions left a residue that people noticed. The raw material is excellent. The pattern needs adjusting. High visibility with a credibility gap is a specific kind of professional risk: you're being watched, but not always with confidence.`,
+    advice:`What this means going forward: Before your next instinct to move fast, add one clarifying question. In your next meeting, respond once less than you naturally would and make the one response count. The reputation gap between visibility and credibility closes with reps of the right kind — not with slowing down, but with deliberate precision.`
+  },
+  {
+    id:'burnout',
+    test: s => s.nrg < 25,
+    kicker:'// Ending 04 — The energy failure',
+    title:'The\nBurnout.',
+    color:'#ff6b6b',
+    body:`You made it through the week but the decisions in the second half of it show the cost. The pattern is clear: when your energy depleted, your judgment degraded. You started making reactive choices instead of considered ones. The week didn't break you. But you can feel exactly where it could — and you've now experienced firsthand how quickly a low energy meter turns a manageable situation into a difficult one.`,
+    advice:`What this means going forward: Energy management is the meta-skill that determines the quality of every other skill you have. Before next week, identify the one thing that drains you fastest and build one non-negotiable recovery habit around it. Protect it like a deadline. You cannot perform sustainably on a depleted foundation.`
+  },
+  {
+    id:'calculated',
+    test: s => s.cred >= 60 && s.vis >= 60,
+    kicker:'// Ending 05 — Solid foundation',
+    title:'The\nCalculated.',
+    color:'#a78bfa',
+    body:`A solid first week. Not spectacular, but real. You made thoughtful calls more often than not, managed your energy reasonably, and left the week with your reputation intact and your manager's confidence established. This is actually the most common outcome for people who are genuinely good at their work and aware of their context. The question now is whether you stay here or build on it.`,
+    advice:`What this means going forward: You have a clean slate and a functional baseline. The next step isn't about fixing weaknesses — it's about choosing one area to develop intentionally. Pick the meter that's lowest and design one specific behavior to move it over the next four weeks.`
+  },
+  {
+    id:'rebuilding',
+    test: () => true,
+    kicker:'// Ending 06 — The honest start',
+    title:'The\nRebuilding.',
+    color:'#94a3b8',
+    body:`The week was hard and it showed. The combination of decisions you made — some under pressure, some with incomplete information, some just misjudged — left your meters below where they needed to be. This doesn't mean the job is over. First weeks are data, not verdicts. But you're starting week two with a deficit to recover from rather than momentum to build on. The question is whether you see that clearly.`,
+    advice:`What this means going forward: Don't pretend the week went better than it did. Have one honest conversation with your manager this week — not to apologize, but to demonstrate that you see what happened and are adjusting. The professionals who recover from hard starts aren't the ones who paper over them. They're the ones who name them directly and show different behavior. That's it.`
+  }
+];
+
+// ─── GAME ENGINE ───
+const G = {
+  state: { vis:50, cred:50, nrg:50 },
+  history: [],    // [{sceneId, choiceIndex}]
+  path: [],       // scene ids visited
+  pendingNext: null,
+
+  start() {
+    this.state = { vis:50, cred:50, nrg:50 };
+    this.history = [];
+    this.path = [];
+    show('s-game');
+    el('hud').classList.add('on');
+    el('scene-history').innerHTML = '';
+    this.goto('s01');
+  },
+
+  restart() {
+    hide('s-end');
+    el('s-end').classList.remove('active');
+    show('s-title');
+  },
+
+  goto(id) {
+    const scene = SCENES[id];
+    this.path.push(id);
+    this.updateHUD(scene);
+    this.renderScene(scene);
+    el('prog').style.width = (this.path.length / 15 * 100) + '%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  choose(choiceIndex) {
+    const sceneId = this.path[this.path.length - 1];
+    const scene = SCENES[sceneId];
+    const choice = scene.choices[choiceIndex];
+    const outcome = choice.outcome;
+
+    // Apply deltas
+    this.state.vis  = clamp(this.state.vis  + outcome.d.v);
+    this.state.cred = clamp(this.state.cred + outcome.d.c);
+    this.state.nrg  = clamp(this.state.nrg  + outcome.d.n);
+    this.updateHUD(scene);
+
+    // Record
+    this.history.push({ sceneId, choiceIndex, choiceKey: choice.key, choiceText: choice.text, outcomeLabel: outcome.label, d: outcome.d });
+
+    // Determine next
+    this.pendingNext = choice.next;
+
+    // Show modal
+    el('m-choice-key').textContent = choice.key;
+    el('m-outcome-label').textContent = outcome.label;
+    el('m-title').textContent = outcome.title;
+    el('m-body').textContent = outcome.body;
+    el('m-note').textContent = outcome.note;
+
+    const deltasEl = el('m-deltas');
+    deltasEl.innerHTML = '';
+    const d = outcome.d;
+    if (d.v !== 0) deltasEl.innerHTML += `<span class="delta ${d.v>0?'delta-up':'delta-dn'}">${d.v>0?'+':''}${d.v} Visibility</span>`;
+    if (d.c !== 0) deltasEl.innerHTML += `<span class="delta ${d.c>0?'delta-up':'delta-dn'}">${d.c>0?'+':''}${d.c} Credibility</span>`;
+    if (d.n !== 0) deltasEl.innerHTML += `<span class="delta ${d.n>0?'delta-up':'delta-dn'}">${d.n>0?'+':''}${d.n} Energy</span>`;
+    if (!d.v && !d.c && !d.n) deltasEl.innerHTML = `<span class="delta delta-nt">No meter change</span>`;
+
+    // Next hint
+    const nextHintEl = el('m-next-hint');
+    if (this.pendingNext) {
+      const nextScene = SCENES[this.pendingNext];
+      const isBranch = (choice.next !== scene.choices[0].next);
+      nextHintEl.innerHTML = isBranch ? `Next → <span>${nextScene.title}</span> <span style="color:var(--accent);font-size:9px">[branching path]</span>` : `Next → <span>${nextScene.title}</span>`;
+    } else {
+      nextHintEl.innerHTML = `<span style="color:var(--accent)">Week complete →</span>`;
+    }
+
+    el('modal').classList.add('on');
+  },
+
+  advance() {
+    el('modal').classList.remove('on');
+    const last = this.history[this.history.length - 1];
+
+    // Archive current scene visually
+    const activeEl = el('scene-active');
+    if (activeEl.firstChild) {
+      const archived = activeEl.firstChild.cloneNode(true);
+      archived.classList.add('history-scene');
+      // Add chosen marker
+      const chosenDiv = document.createElement('div');
+      chosenDiv.className = 'history-chosen';
+      chosenDiv.innerHTML = `<span class="history-chosen-key">${last.choiceKey}</span><span style="color:var(--text2);font-size:11px">You chose: ${last.choiceText.slice(0,60)}${last.choiceText.length>60?'…':''}</span>`;
+      archived.appendChild(chosenDiv);
+      el('scene-history').appendChild(archived);
+    }
+
+    if (this.pendingNext) {
+      this.goto(this.pendingNext);
+    } else {
+      this.showEnding();
+    }
+  },
+
+  showEnding() {
+    hide('s-game');
+    el('hud').classList.remove('on');
+    el('prog').style.width = '100%';
+
+    const s = this.state;
+    const ending = ENDINGS.find(e => e.test(s)) || ENDINGS[ENDINGS.length - 1];
+
+    el('e-vis').textContent  = s.vis;
+    el('e-cred').textContent = s.cred;
+    el('e-nrg').textContent  = s.nrg;
+
+    setTimeout(() => {
+      el('eb-vis').style.width  = s.vis  + '%';
+      el('eb-cred').style.width = s.cred + '%';
+      el('eb-nrg').style.width  = s.nrg  + '%';
+    }, 100);
+
+    el('e-kicker').textContent = ending.kicker;
+    el('e-title').innerHTML = ending.title.replace('\n','<br>');
+    el('e-title').style.color = ending.color;
+    el('e-body').textContent = ending.body;
+    el('e-advice').textContent = ending.advice;
+
+    // Decision log
+    const log = el('e-decision-log');
+    log.innerHTML = '';
+    this.history.forEach((h, i) => {
+      const scene = SCENES[h.sceneId];
+      const d = h.d;
+      const total = d.v + d.c + d.n;
+      const impClass = total > 10 ? 'imp-good' : total < -10 ? 'imp-bad' : 'imp-ok';
+      const row = document.createElement('div');
+      row.className = 'end-decision-row';
+      row.innerHTML = `<span class="end-decision-scene">${String(i+1).padStart(2,'0')}</span><span class="end-decision-key">${h.choiceKey}</span><span class="end-decision-text">${scene.title}</span><span class="end-decision-impact ${impClass}">${h.outcomeLabel}</span>`;
+      log.appendChild(row);
+    });
+
+    const endScreen = el('s-end');
+    endScreen.classList.add('active');
+    endScreen.style.display = 'flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  updateHUD(scene) {
+    const s = this.state;
+    el('hud-day').textContent   = scene ? scene.day.split(' — ')[0] : 'Day 5';
+    el('hud-scene').textContent = scene ? `Scene ${scene.label}` : 'Scene 15';
+    el('hud-path').textContent  = this.path.length > 1 ? `${this.path.length}/15` : '';
+    el('hm-vis').style.width    = s.vis  + '%';
+    el('hm-cred').style.width   = s.cred + '%';
+    el('hm-nrg').style.width    = s.nrg  + '%';
+    el('hv-vis').textContent    = s.vis;
+    el('hv-cred').textContent   = s.cred;
+    el('hv-nrg').textContent    = s.nrg;
+  },
+
+  renderScene(scene) {
+    const html = `
+      <div class="scene-outer">
+        <div class="scene-meta">
+          <span class="scene-day">${scene.day}</span>
+          <span class="scene-num-badge">Scene ${scene.label}</span>
+          ${scene.id === 's07b' ? '<span class="scene-branch-badge">alternate path</span>' : ''}
+        </div>
+        <div class="scene-bg-num">${scene.label}</div>
+        <h2 class="scene-title">${scene.title}</h2>
+        <div class="scene-situation">${scene.situation}<span class="context-note">${scene.tension}</span></div>
+        <p class="choices-header">// What do you do?</p>
+        <div class="choices">
+          ${scene.choices.map((c,i) => `
+            <button class="choice" onclick="G.choose(${i})">
+              <div class="choice-bar"></div>
+              <div class="choice-key-wrap"><span class="choice-key">${c.key}</span></div>
+              <div class="choice-text">${c.text}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    el('scene-active').innerHTML = html;
+  }
+};
+
+// ── UTILS ──
+function el(id) { return document.getElementById(id); }
+function show(id) {
+  const e = el(id);
+  e.classList.add('active');
+  e.style.display = '';
+}
+function hide(id) {
+  const e = el(id);
+  e.classList.remove('active');
+}
+function clamp(v) { return Math.max(0, Math.min(100, v)); }
+</script>
+</body>
+</html>
